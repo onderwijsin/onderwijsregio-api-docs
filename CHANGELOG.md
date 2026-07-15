@@ -1,3 +1,10 @@
+## [1.1.1](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.1.0...v1.1.1) (2026-07-15)
+
+
+### Bug Fixes
+
+* Inifinite redirect on changelog route ([c6ed0ed](https://github.com/onderwijsin/onderwijsregio-api-docs/commit/c6ed0ed3ab657372f1983e1073c29ac507042c8a))
+
 # [1.1.0](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.0.1...v1.1.0) (2026-07-15)
 
 
