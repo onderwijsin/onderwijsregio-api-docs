@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.0.1...v1.1.0) (2026-07-15)
+
+
+### Features
+
+* Add agents docs ([f749931](https://github.com/onderwijsin/onderwijsregio-api-docs/commit/f749931526cdb2e7424b77a1acda6a5e8ace1594))
+
 ## [1.0.1](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.0.0...v1.0.1) (2026-07-15)
 
 
