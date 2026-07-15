@@ -31,6 +31,15 @@ features:
     - icon: i-lucide-flask-conical
       title: Safe sandbox testing
       description: Validate candidate flows in an isolated environment with the same API keys and production-like rules.
+    - icon: i-lucide-image-upscale
+      title: Media uploads
+      description: Attach media assets to candidate records in a single request. Upload files as Base64 data or reference a remote URL.
+    - icon: i-lucide-sparkles
+      title: AI-ready documentation
+      description: Connect the Onderwijsregio API documentation to your preferred coding agent with our MCP server.
+    - icon: i-lucide-git-branch
+      title: Versioned API
+      description: Build on a clear, versioned API and evolve your integration with confidence as the platform grows.
 cta:
   title: Start building today
   description: Get started with the Onderwijsregio API and integrate it into your projects quickly and efficiently.
