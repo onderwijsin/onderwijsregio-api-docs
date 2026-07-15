@@ -40,10 +40,6 @@ export default defineNuxtConfig({
     "/guide/**": {
       redirect: "/**"
     },
-
-    "/changelog/**": {
-      redirect: "/changelog"
-    },
     "/guide/getting-started": {
       redirect: "/getting-started/introduction"
     },
