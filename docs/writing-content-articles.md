@@ -24,7 +24,7 @@ documentation that can change independently.
 - Show the smallest request that proves the concept before adding optional fields or relationships.
 - Explain important trade-offs, permissions, limits, and failure cases next to the relevant example.
 - Keep terminology and route names consistent with the API reference.
-- Add frontmatter with a useful `title` and one-sentence `description`.
+- Add frontmatter with a short, descriptive `title` and a one-sentence `description`. Prefer concise nouns or gerunds, such as “Updating candidates” or “Compliance”, over sentence-like titles.
 - Use numbered filenames and the existing section structure; do not casually move published routes.
 - Link related articles instead of repeating their full content.
 

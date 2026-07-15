@@ -1,0 +1,479 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Onderwijsregio API",
+    "description": "This API is part of a <a href='https://onderwijsin.nl/projecten/digitale-infrastructuur-onderwijsregios/' target='_blank'>shared digital infrastructure</a> developed by and for education regions (onderwijsregio’s) to track and support prospective teachers and other education professionals throughout their journey—from initial orientation to their start in education.",
+    "version": "1.1.0",
+    "contact": {
+      "name": "Remi Huigen",
+      "url": "https://onderwijsin.nl",
+      "email": "remi@onderwijsin.nl"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://onderwijsregio.onderwijsin.nl/api/v2"
+    }
+  ],
+  "security": [
+    {
+      "ApiKeyHeader": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Schema",
+      "description": "Retrieve the dynamic candidate field schema for your region."
+    },
+    {
+      "name": "Account",
+      "description": "Manage your account and authentication methods."
+    },
+    {
+      "name": "Candidates",
+      "description": "Managing candidate data for your region."
+    }
+  ],
+  "paths": {
+    "/schema": {
+      "get": {
+        "operationId": "getCandidateSchema",
+        "summary": "Get field schema",
+        "description": "Returns all fields that can be used when creating or updating a candidate for your region.",
+        "tags": ["Schema"],
+        "responses": {
+          "200": {
+            "description": "Schema retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Schema"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "The 'x-api-key' header must be provided with a valid API key to authenticate requests."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Unauthorized",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Forbidden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Internal Server Error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "SuccessResponse": {
+        "title": "Success",
+        "type": "object",
+        "required": ["statusCode", "message", "data"],
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "minimum": 200,
+            "maximum": 299
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {},
+          "meta": {}
+        }
+      },
+      "ErrorResponse": {
+        "title": "Error",
+        "type": "object",
+        "required": ["statusCode", "statusMessage", "message"],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "statusMessage": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "nullable": true
+          }
+        }
+      },
+      "Schema": {
+        "title": "CandidateSchema",
+        "type": "object",
+        "required": ["fields"],
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateSchemaField"
+            }
+          }
+        },
+        "example": {
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "format": "email",
+              "required": true
+            },
+            {
+              "name": "privacyConsent",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "name": "phone",
+              "type": "string",
+              "format": "phone",
+              "required": false
+            },
+            {
+              "name": "phase",
+              "type": "string",
+              "required": false,
+              "options": ["nieuw", "matchen", "oriënteren"]
+            },
+            {
+              "name": "sectorPreferences",
+              "type": "array",
+              "required": false,
+              "options": ["Primair onderwijs", "Voortgezet onderwijs"]
+            },
+            {
+              "name": "rolePreferences",
+              "type": "array",
+              "required": false,
+              "options": ["Docent / leraar", "OOP"]
+            },
+            {
+              "name": "desiredQualifications",
+              "type": "array",
+              "required": false,
+              "options": ["Tweedegraads", "Eerstegraads"]
+            },
+            {
+              "name": "priorEducation",
+              "type": "string",
+              "required": false,
+              "options": ["hbo bachelor", "wo master"]
+            },
+            {
+              "name": "subjectPreferences",
+              "type": "array",
+              "required": false,
+              "options": ["Wiskunde", "Nederlands"]
+            },
+            {
+              "name": "linkedin",
+              "type": "string",
+              "format": "url",
+              "required": false
+            },
+            {
+              "name": "dateOfBirth",
+              "type": "string",
+              "format": "date",
+              "required": false
+            },
+            {
+              "name": "motivation",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "address",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "city",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "postalCode",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "interactions",
+              "type": "objectArray",
+              "required": false,
+              "schema": [
+                {
+                  "name": "performedAt",
+                  "type": "string",
+                  "required": true
+                },
+                {
+                  "name": "type",
+                  "type": "array",
+                  "required": true,
+                  "options": ["Telefonisch", "E-mail"]
+                },
+                {
+                  "name": "summary",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "notes",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "duration",
+                  "type": "number",
+                  "required": false
+                }
+              ]
+            },
+            {
+              "name": "customFields",
+              "type": "objectArray",
+              "required": false,
+              "schema": [
+                {
+                  "name": "PreferredSubject",
+                  "type": "string",
+                  "required": false,
+                  "description": "Custom string field example"
+                },
+                {
+                  "name": "YearsOfExperience",
+                  "type": "number",
+                  "required": false,
+                  "description": "Custom number field example"
+                },
+                {
+                  "name": "WantsNewsletter",
+                  "type": "boolean",
+                  "required": false,
+                  "description": "Custom boolean field example"
+                },
+                {
+                  "name": "AvailableDays",
+                  "type": "array",
+                  "required": false,
+                  "options": ["Monday", "Tuesday", "Friday"],
+                  "description": "Custom array field example"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "CandidateSchemaField": {
+        "title": "CandidateSchemaField",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/StringField"
+          },
+          {
+            "$ref": "#/components/schemas/NumberField"
+          },
+          {
+            "$ref": "#/components/schemas/BooleanField"
+          },
+          {
+            "$ref": "#/components/schemas/ArrayField"
+          },
+          {
+            "$ref": "#/components/schemas/ObjectField"
+          },
+          {
+            "$ref": "#/components/schemas/ObjectArrayField"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "string": "#/components/schemas/StringField",
+            "number": "#/components/schemas/NumberField",
+            "boolean": "#/components/schemas/BooleanField",
+            "array": "#/components/schemas/ArrayField",
+            "object": "#/components/schemas/ObjectField",
+            "objectArray": "#/components/schemas/ObjectArrayField"
+          }
+        }
+      },
+      "BaseField": {
+        "title": "BaseField",
+        "type": "object",
+        "required": ["name", "type", "required"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "StringField": {
+        "title": "StringField",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseField"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "string"
+              }
+            }
+          }
+        ]
+      },
+      "NumberField": {
+        "title": "NumberField",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseField"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "number"
+              }
+            }
+          }
+        ]
+      },
+      "BooleanField": {
+        "title": "BooleanField",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseField"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          }
+        ]
+      },
+      "ArrayField": {
+        "title": "ArrayField",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseField"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "array"
+              }
+            }
+          }
+        ]
+      },
+      "ObjectField": {
+        "title": "ObjectField",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseField"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "object"
+              }
+            }
+          }
+        ]
+      },
+      "ObjectArrayField": {
+        "title": "ObjectArrayField",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseField"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "objectArray"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

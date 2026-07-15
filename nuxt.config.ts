@@ -39,6 +39,62 @@ export default defineNuxtConfig({
     },
     "/guide/**": {
       redirect: "/**"
+    },
+
+    "/changelog/**": {
+      redirect: "/changelog"
+    },
+    "/guide/getting-started": {
+      redirect: "/getting-started/introduction"
+    },
+    "/guide/sandbox-environment": {
+      redirect: "/getting-started/sandbox-environment"
+    },
+    "/guide/schema": {
+      redirect: "/getting-started/schema"
+    },
+    "/guide/authentication/**": {
+      redirect: "/authentication/**"
+    },
+    "/guide/mutations/**": {
+      redirect: "/mutations/**"
+    },
+    "/guide/candidates/**": {
+      redirect: "/candidates/**"
+    },
+    "/guide/troubleshooting": {
+      redirect: "/misc/troubleshooting"
+    },
+    "/guide/migration-guide": {
+      redirect: "/misc/migration-guide"
+    },
+    "/guide/compliance": {
+      redirect: "/misc/compliance"
+    },
+
+    "/version-1/api-reference": {
+      redirect: "/api-reference"
+    },
+    "/version-1/guide/getting-started": {
+      redirect: "/version-1/getting-started"
+    },
+    "/version-1/guide/authentication": {
+      redirect: "/version-1/authentication"
+    },
+    "/version-1/guide/schema": {
+      redirect: "/version-1/schema"
+    },
+    "/version-1/guide/submitting-a-candidate": {
+      redirect: "/version-1/submitting-a-candidate"
+    },
+    "/version-1/guide/troubleshooting": {
+      redirect: "/version-1/troubleshooting"
+    },
+    "/version-1/guide/changelog": {
+      redirect: "/changelog"
+    },
+    "/version-1/guide/changelog/**": {
+      redirect: "/changelog"
     }
   }
 });

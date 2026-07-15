@@ -1,5 +1,6 @@
 {
   "name": "onderwijsregio-api-docs",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "nuxt dev",
@@ -46,6 +47,5 @@
   "packageManager": "pnpm@11.11.0",
   "varlock": {
     "loadPath": "./envs/"
-  },
-  "version": "1.0.0"
+  }
 }
