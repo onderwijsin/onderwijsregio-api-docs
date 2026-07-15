@@ -1,5 +1,10 @@
 import { varlockVitePlugin } from "@varlock/vite-integration";
 import { APP_IDENTITY } from "./constants";
+import { joinURL } from "ufo";
+
+function buildOpenApiUrl(path: string) {
+  return joinURL(process.env.NUXT_PUBLIC_SITE_URL, path);
+}
 
 export default defineNuxtConfig({
   extends: ["@onderwijsin/docus-plus"],
@@ -30,7 +35,42 @@ export default defineNuxtConfig({
     metaData: {
       title: APP_IDENTITY.siteTitle
     },
-    slug: "onderwijsregio-api-v2"
+    slug: "onderwijsregio-api-v2",
+    configurations: [
+      {
+        title: "v2.0.0",
+        url: buildOpenApiUrl("/openapi/2.0.0.json"),
+        pathRouting: {
+          basePath: "/2.0.0"
+        }
+      },
+      {
+        title: "v1.1.0",
+        url: buildOpenApiUrl("/openapi/1.1.0.json"),
+        pathRouting: {
+          basePath: "/1.1.0"
+        },
+        badge: {
+          label: "deprecated",
+          color: "neutral",
+          variant: "soft",
+          size: "xs"
+        }
+      },
+      {
+        title: "v1.0.0",
+        url: buildOpenApiUrl("/openapi/1.0.0.json"),
+        pathRouting: {
+          basePath: "/1.0.0"
+        },
+        badge: {
+          label: "deprecated",
+          color: "neutral",
+          variant: "soft",
+          size: "xs"
+        }
+      }
+    ]
   },
 
   routeRules: {

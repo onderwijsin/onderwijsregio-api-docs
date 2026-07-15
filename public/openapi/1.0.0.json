@@ -1,0 +1,769 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Onderwijsregio API",
+    "description": "Met deze API kun je nieuwe kandidaten toevoegen aan het ATS systeem van een onderwijsregio. Neem contact met ons op om een API key voor jouw onderwijsregio te ontvangen. Toelichting op deze API specs <a href=\"https://onderwijsin.notion.site/API-Docs-nieuwe-kandidaat-aanmaken-9eebd853ae7046d185c9126a4e31f8ec\" target=\"_blank\">vind je hier</a>.  Neemt jouw regio nog niet deel aan deze pilot? <a href='https://onderwijs.in/projecten/digitale-infrastructuur-onderwijsregios/' target='_blank'>Hier lees je meer over het project</a>.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Remi Huigen",
+      "url": "https://onderwijs.in",
+      "email": "remi@onderwijs.in"
+    }
+  },
+  "servers": [{ "url": "https://onderwijsregio.onderwijsin.nl/api" }],
+  "security": [{ "apiKeyHeader": [] }],
+  "tags": [
+    {
+      "name": "Schema",
+      "description": "Vraag het kandidaat schema van een regio op"
+    },
+    { "name": "Kandidaten", "description": "Voeg een nieuwe kandidaat toe" }
+  ],
+  "paths": {
+    "/schema": {
+      "get": {
+        "operationId": "getCandidateSchema",
+        "summary": "Get the field schema",
+        "description": "Returns all possible fields that can be used when creating a new candidate for your regio via the /create-user endpoint.",
+        "tags": ["Schema"],
+        "responses": {
+          "200": { "$ref": "#/components/responses/SchemaResponse" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/create-user": {
+      "post": {
+        "operationId": "createCandidate",
+        "summary": "Create a new candidate",
+        "description": "Adds a new kandidaat to the system based on the provided payload.",
+        "tags": ["Kandidaten"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Payload" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "api-key",
+        "description": "Needed to authenticate your requests"
+      }
+    },
+    "parameters": {},
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request due to invalid input",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": { "type": "integer", "example": 400 },
+                "statusMessage": { "type": "string", "example": "Bad request" },
+                "message": {
+                  "type": "string",
+                  "example": "You did not provide a recordId to update as part of your query"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Unauthorized request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "statusCode": { "type": "integer", "example": 401 },
+                "statusMessage": {
+                  "type": "string",
+                  "example": "Not authorized"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "You must provide an api-key header"
+                }
+              }
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Internal server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "statusCode": { "type": "integer", "example": 500 },
+                "statusMessage": {
+                  "type": "string",
+                  "example": "Server error"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Something went wrong creating the record. Please try again."
+                }
+              }
+            }
+          }
+        }
+      },
+      "Success": {
+        "description": "Record created successfully",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "statusCode": { "type": "integer", "example": 200 },
+                "statusMessage": {
+                  "type": "string",
+                  "example": "New record was created!"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SchemaResponse": {
+        "description": "Schema for the payload in /create-user endpoint",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "statusCode": { "type": "integer", "example": 200 },
+                "statusMessage": {
+                  "type": "string",
+                  "example": "Here's the schema for the payload in /onderwijsregio/create-user endpoint."
+                },
+                "message": {
+                  "type": "string",
+                  "example": "The payload should be part of the request body, with a content type header 'application/json'. More info can be found at https://onderwijsin.notion.site/API-Docs-nieuwe-kandidaat-aanmaken-9eebd853ae7046d185c9126a4e31f8ec."
+                },
+                "data": {
+                  "type": "object",
+                  "$ref": "#/components/schemas/Schema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Payload": {
+        "type": "object",
+        "properties": {
+          "naam": {
+            "type": "string",
+            "description": "Volledige naam van de kandidaat",
+            "example": "Jan Jansen"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "E-mailadres van de kandidaat",
+            "example": "janjansen@voorbeeld.nl"
+          },
+          "privacy_consent": { "type": "string", "enum": ["true"] },
+          "telefoon": {
+            "type": "string",
+            "description": "Telefoonnummer van de kandidaat",
+            "example": "612345678"
+          },
+          "fase": {
+            "type": "string",
+            "enum": [
+              "nieuw",
+              "matchen",
+              "oriënteren",
+              "voorbereiden",
+              "in opleiding",
+              "werkzaam",
+              "uitgestroomd"
+            ]
+          },
+          "sector": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Primair onderwijs",
+                "Voortgezet onderwijs",
+                "Speciaal onderwijs",
+                "Middelbaar beroepsonderwijs",
+                "Hoger onderwijs",
+                "Praktijkonderwijs"
+              ]
+            }
+          },
+          "functie": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Docent / leraar",
+                "Instructeur (mbo)",
+                "OOP",
+                "Ondersteuning",
+                "Leerlingenzorg",
+                "Midden management",
+                "Schoolleiding",
+                "Anders"
+              ]
+            }
+          },
+          "kwalificatie": {
+            "type": "string",
+            "enum": [
+              "Primair onderwijs",
+              "Beperkt tweedegraads",
+              "Tweedegraads",
+              "Eerstegraads",
+              "PDG",
+              "BKO/BDB",
+              "Kwalificatie onderwijs ondersteunend personeel",
+              "Kwalificatie Instructeur (MBO)",
+              "Geen: gastdocentschap",
+              "Pabo",
+              "Onbekend",
+              "Nog geen idee",
+              "Niet van toepassing"
+            ]
+          },
+          "vooropleiding": {
+            "type": "string",
+            "enum": [
+              "geen",
+              "praktijkonderwijs",
+              "vmbo-bl",
+              "vmbo-kl",
+              "vmbo-gl",
+              "vmbo-tl",
+              "havo",
+              "vwo",
+              "mbo entree",
+              "mbo 2",
+              "mbo 3",
+              "mbo 4",
+              "mbo",
+              "associate degree",
+              "hbo propedeuse",
+              "hbo bachelor",
+              "hbo master",
+              "hbo",
+              "wo bachelor",
+              "wo master",
+              "wo",
+              "PhD"
+            ]
+          },
+          "linkedin": {
+            "type": "string",
+            "format": "uri",
+            "description": "LinkedIn profiel van de kandidaat",
+            "example": "https://www.linkedin.com/in/janjansen"
+          },
+          "geboortedatum": {
+            "type": "string",
+            "format": "date",
+            "description": "Geboortedatum van de kandidaat",
+            "example": "1990-01-01"
+          },
+          "motivatie": {
+            "type": "string",
+            "description": "Motivatie van de kandidaat om in het onderwijs te werken",
+            "example": "Ik wil graag mijn kennis en ervaring delen met de volgende generatie"
+          },
+          "adres": {
+            "type": "string",
+            "description": "Adres van de kandidaat",
+            "example": "Hoofdstraat 1"
+          },
+          "plaats": {
+            "type": "string",
+            "description": "Woonplaats van de kandidaat",
+            "example": "Amsterdam"
+          },
+          "postcode": {
+            "type": "string",
+            "description": "Postcode van de kandidaat",
+            "example": "1234AB"
+          },
+          "interacties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "description": "Een enkele interactie met de kandidaat",
+                "properties": {
+                  "datum": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Datum van interactie met kandidaat",
+                    "example": "2023-01-01"
+                  },
+                  "soort": {
+                    "type": "array",
+                    "description": "Soort interactie met kandidaat",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "Telefonisch",
+                        "E-mail",
+                        "Persoonlijk",
+                        "Anders",
+                        "Doorverwijzing",
+                        "Adviesgesprek",
+                        "Kennismakingsgesprek",
+                        "Inschrijving activiteit",
+                        "Niet van toepassing"
+                      ]
+                    }
+                  },
+                  "samenvatting": {
+                    "type": "string",
+                    "description": "Samenvatting van de interactie met kandidaat",
+                    "example": "Ingeschreven voor de activiteit 'XYZ'"
+                  }
+                },
+                "required": ["datum", "soort"]
+              },
+              {
+                "type": "array",
+                "description": "Meerdere interacties met de kandidaat",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "datum": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "Datum van interactie met kandidaat",
+                      "example": "2023-01-01"
+                    },
+                    "soort": {
+                      "type": "array",
+                      "description": "Soort interactie met kandidaat",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Telefonisch",
+                          "E-mail",
+                          "Persoonlijk",
+                          "Anders",
+                          "Doorverwijzing",
+                          "Adviesgesprek",
+                          "Kennismakingsgesprek",
+                          "Inschrijving activiteit",
+                          "Niet van toepassing"
+                        ]
+                      }
+                    },
+                    "samenvatting": {
+                      "type": "string",
+                      "description": "Samenvatting van de interactie met kandidaat",
+                      "example": "Ingeschreven voor de activiteit 'XYZ'"
+                    }
+                  },
+                  "required": ["datum", "soort"]
+                }
+              }
+            ],
+            "description": "Via welk soort interactie(s) heeft een kandidaat zijn gegevens gedeeld? Kan zowel een enkele interactie als een array van interacties zijn."
+          },
+          "interactie": {
+            "type": "object",
+            "deprecated": true,
+            "description": "Via welk soort interactie heeft een kandidaat zijn gegevens gedeeld?",
+            "properties": {
+              "datum": {
+                "type": "string",
+                "format": "date",
+                "description": "Datum van interactie met kandidaat",
+                "example": "2023-01-01"
+              },
+              "soort": {
+                "type": "array",
+                "description": "Soort interactie met kandidaat",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Telefonisch",
+                    "E-mail",
+                    "Persoonlijk",
+                    "Anders",
+                    "Doorverwijzing",
+                    "Adviesgesprek",
+                    "Kennismakingsgesprek",
+                    "Inschrijving activiteit",
+                    "Niet van toepassing"
+                  ]
+                }
+              },
+              "samenvatting": {
+                "type": "string",
+                "description": "Samenvatting van de interactie met kandidaat",
+                "example": "Ingeschreven voor de activiteit 'XYZ'"
+              }
+            },
+            "required": ["datum", "soort"]
+          },
+          "custom_fields": {
+            "type": "array",
+            "description": "Een array van custom fields die alleen door deze onderwijsregio in gebruik zijn. Je kunt het custom field schema van de regio opvragen via de /schema endpoint.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field_name": {
+                  "type": "string",
+                  "description": "Veldnaam van het custom field",
+                  "example": "Custom Field 1"
+                },
+                "field_value": {
+                  "oneOf": [
+                    { "type": "string" },
+                    { "type": "number" },
+                    { "type": "array", "items": { "type": "string" } },
+                    { "type": "boolean" }
+                  ],
+                  "description": "Waarde van het custom field",
+                  "example": "Value depends on the field type"
+                }
+              },
+              "required": ["field_name", "field_value"]
+            }
+          }
+        },
+        "required": ["naam", "email", "privacy_consent"]
+      },
+      "Schema": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "description": "List of fields in the schema",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fieldName": {
+                  "type": "string",
+                  "description": "Name of the field"
+                },
+                "fieldType": {
+                  "type": "string",
+                  "description": "Type of the field (e.g., string, array, object)"
+                },
+                "required": {
+                  "type": "boolean",
+                  "description": "Whether the field is required"
+                },
+                "options": {
+                  "type": "array",
+                  "description": "List of possible values for the field (if applicable)",
+                  "items": { "type": "string" }
+                },
+                "fieldDescription": {
+                  "type": "string",
+                  "description": "Description of the field"
+                },
+                "schema": {
+                  "type": "array",
+                  "description": "Sub-schema for nested fields (if applicable)",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "fieldName": {
+                        "type": "string",
+                        "description": "Name of the nested field"
+                      },
+                      "fieldType": {
+                        "type": "string",
+                        "description": "Type of the nested field"
+                      },
+                      "required": {
+                        "type": "boolean",
+                        "description": "Whether the nested field is required"
+                      },
+                      "fieldDescription": {
+                        "type": "string",
+                        "description": "Description of the nested field"
+                      }
+                    }
+                  }
+                },
+                "properties": {
+                  "type": "array",
+                  "description": "List of properties for object fields (if applicable)",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "propName": {
+                        "type": "string",
+                        "description": "Name of the property"
+                      },
+                      "propType": {
+                        "type": "string",
+                        "description": "Type of the property"
+                      },
+                      "required": {
+                        "type": "boolean",
+                        "description": "Whether the property is required"
+                      },
+                      "options": {
+                        "type": "array",
+                        "description": "List of possible values for the property (if applicable)",
+                        "items": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "example": {
+          "fields": [
+            { "fieldName": "naam", "fieldType": "string", "required": true },
+            { "fieldName": "email", "fieldType": "string", "required": true },
+            {
+              "fieldName": "privacy_consent",
+              "fieldType": "boolean",
+              "required": true
+            },
+            {
+              "fieldName": "telefoon",
+              "fieldType": "string",
+              "required": false
+            },
+            {
+              "fieldName": "fase",
+              "fieldType": "string",
+              "options": [
+                "nieuw",
+                "matchen",
+                "oriënteren",
+                "voorbereiden",
+                "in opleiding",
+                "werkzaam",
+                "uitgestroomd"
+              ],
+              "required": false
+            },
+            {
+              "fieldName": "sector",
+              "fieldType": "array",
+              "options": [
+                "Primair onderwijs",
+                "Voortgezet onderwijs",
+                "Speciaal onderwijs",
+                "Middelbaar beroepsonderwijs",
+                "Hoger onderwijs",
+                "Praktijkonderwijs"
+              ],
+              "required": false
+            },
+            {
+              "fieldName": "functie",
+              "fieldType": "array",
+              "options": [
+                "Docent / leraar",
+                "Instructeur (mbo)",
+                "OOP",
+                "Ondersteuning",
+                "Leerlingenzorg",
+                "Midden management",
+                "Schoolleiding",
+                "Anders"
+              ],
+              "required": false
+            },
+            {
+              "fieldName": "kwalificatie",
+              "fieldType": "array",
+              "options": [
+                "Primair onderwijs",
+                "Beperkt tweedegraads",
+                "Tweedegraads",
+                "Eerstegraads",
+                "PDG",
+                "BKO/BDB",
+                "Kwalificatie onderwijs ondersteunend personeel",
+                "Kwalificatie Instructeur (MBO)",
+                "Geen: gastdocentschap",
+                "Pabo",
+                "Onbekend",
+                "Nog geen idee",
+                "Niet van toepassing"
+              ],
+              "required": false
+            },
+            {
+              "fieldName": "vooropleiding",
+              "fieldType": "string",
+              "options": [
+                "geen",
+                "praktijkonderwijs",
+                "vmbo-bl",
+                "vmbo-kl",
+                "vmbo-gl",
+                "vmbo-tl",
+                "vmbo",
+                "havo",
+                "vwo",
+                "mbo entree",
+                "mbo 2",
+                "mbo 3",
+                "mbo 4",
+                "mbo",
+                "associate degree",
+                "hbo propedeuse",
+                "hbo bachelor",
+                "hbo master",
+                "hbo",
+                "wo bachelor",
+                "wo master",
+                "wo",
+                "PhD"
+              ],
+              "required": false
+            },
+            {
+              "fieldName": "linkedin",
+              "fieldType": "string",
+              "required": false
+            },
+            {
+              "fieldName": "interacties",
+              "fieldType": "Object | Array",
+              "fieldDescription": "Via welk soort interactie(s) heeft een kandidaat zijn gegevens gedeeld? Kan zowel een enkele interactie als een array van interacties zijn.",
+              "properties": [
+                { "propName": "datum", "propType": "string", "required": true },
+                {
+                  "propName": "soort",
+                  "propType": "array",
+                  "options": [
+                    "Telefonisch",
+                    "E-mail",
+                    "Persoonlijk",
+                    "Anders",
+                    "Doorverwijzing",
+                    "Adviesgesprek",
+                    "Kennismakingsgesprek",
+                    "Inschrijving activiteit",
+                    "Niet van toepassing"
+                  ],
+                  "required": true
+                },
+                {
+                  "propName": "samenvatting",
+                  "propType": "string",
+                  "required": false
+                }
+              ],
+              "required": false
+            },
+            {
+              "fieldName": "interactie",
+              "fieldType": "Object",
+              "deprecated": true,
+              "fieldDescription": "Via welk soort interactie heeft een kandidaat zijn gegevens gedeeld?",
+              "properties": [
+                { "propName": "datum", "propType": "string", "required": true },
+                {
+                  "propName": "soort",
+                  "propType": "array",
+                  "options": [
+                    "Telefonisch",
+                    "E-mail",
+                    "Persoonlijk",
+                    "Anders",
+                    "Doorverwijzing",
+                    "Adviesgesprek",
+                    "Kennismakingsgesprek",
+                    "Inschrijving activiteit",
+                    "Niet van toepassing"
+                  ],
+                  "required": true
+                },
+                {
+                  "propName": "samenvatting",
+                  "propType": "string",
+                  "required": false
+                }
+              ],
+              "required": false
+            },
+            {
+              "fieldName": "custom_fields",
+              "fieldType": "array",
+              "fieldDescription": "Array of custom field objects. Each object contains two properties field_name and field_value.",
+              "schema": [
+                {
+                  "fieldName": "Malinglijsten",
+                  "fieldType": "array",
+                  "required": false,
+                  "fieldDescription": "Voor welke mailinglijsten heeft de kandidaat zich aangemeld?",
+                  "options": [
+                    "zij-instroom",
+                    "trainee",
+                    "hybride professional",
+                    "zin in lesgeven",
+                    "kijkje in de klas",
+                    "meelopen",
+                    "herintreder",
+                    "infoavond"
+                  ]
+                },
+                {
+                  "fieldName": "Voorkeur vak",
+                  "fieldType": "string",
+                  "required": false,
+                  "fieldDescription": "Welk vak (of vakken) wil de kandidaat gaan geven?"
+                },
+                {
+                  "fieldName": "Leeftijdscategorie",
+                  "fieldType": "string",
+                  "required": false,
+                  "options": [
+                    "15 - 19",
+                    "20 - 24",
+                    "25 - 29",
+                    "30 - 39",
+                    "40 - 49",
+                    "50 - 59",
+                    "60+"
+                  ]
+                },
+                {
+                  "fieldName": "Geslacht",
+                  "fieldType": "string",
+                  "required": false,
+                  "options": ["Man", "Vrouw", "Anders", "Onbekend"]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
