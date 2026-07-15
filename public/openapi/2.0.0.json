@@ -1,0 +1,3618 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Onderwijsregio API",
+    "description": "This API is part of a <a href='https://onderwijsin.nl/projecten/digitale-infrastructuur-onderwijsregios/' target='_blank'>shared digital infrastructure</a> developed by and for education regions (onderwijsregio’s) to track and support prospective teachers and other education professionals throughout their journey—from initial orientation to their start in education.",
+    "version": "2.0.0",
+    "contact": {
+      "name": "Remi Huigen",
+      "url": "https://onderwijsin.nl",
+      "email": "remi@onderwijsin.nl"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://onderwijsregio.onderwijsin.nl/api/v2"
+    }
+  ],
+  "security": [
+    {
+      "ApiKeyAuth": []
+    },
+    {
+      "SessionAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Authentication and identity verification endpoints for candidates and regions."
+    },
+    {
+      "name": "Regions",
+      "description": "Region info, authentication, configuration, and API key management."
+    },
+    {
+      "name": "Admin",
+      "description": "Admin-only endpoints for managing regions and system-level configuration."
+    },
+    {
+      "name": "Schema",
+      "description": "Retrieve the dynamic candidate field schema for your region."
+    },
+    {
+      "name": "Candidates",
+      "description": "Managing candidate data for your region."
+    },
+    {
+      "name": "Interactions",
+      "description": "Managing interaction records linked to candidates."
+    },
+    {
+      "name": "Attachments",
+      "description": "Upload and remove attachments linked to candidates."
+    },
+    {
+      "name": "Webhooks",
+      "description": "Inbound webhook endpoints authenticated using webhook-scoped API keys."
+    }
+  ],
+  "paths": {
+    "/schema": {
+      "get": {
+        "operationId": "getCandidateSchema",
+        "summary": "Get candidate JSON Schema",
+        "description": "Returns a region-specific, standards-compliant JSON Schema describing the request body for creating or updating a candidate. The schema is generated dynamically from the same validation logic used by the API and can be used for validation, form generation, or structured outputs.",
+        "tags": ["Schema"],
+        "parameters": [
+          {
+            "name": "operation",
+            "in": "query",
+            "required": false,
+            "description": "The candidate operation for which to retrieve the schema.",
+            "schema": {
+              "type": "string",
+              "enum": ["create", "update"],
+              "default": "create"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "description": "Target JSON Schema specification to generate.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft-04",
+                "draft-4",
+                "draft-07",
+                "draft-7",
+                "draft-2020-12",
+                "openapi-3.0"
+              ],
+              "default": "openapi-3.0"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidate JSON Schema retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": ["data"],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CandidateJsonSchema"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/auth/candidates/request-email-verification": {
+      "post": {
+        "operationId": "requestCandidateEmailVerification",
+        "summary": "Request email verification",
+        "description": "Initiates an email-based identity verification flow for a candidate. If the email address matches one or more candidates, a verification link is sent to the email address.",
+        "tags": ["Auth"],
+        "security": [],
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "description": "Email address used to verify the candidate's identity.",
+            "schema": {
+              "type": "string",
+              "format": "email"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verification email sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "string",
+                          "example": "An authentication link was sent to candidate@example.com"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/auth/candidates/me": {
+      "get": {
+        "operationId": "getAuthenticatedCandidate",
+        "summary": "Get authenticated candidate",
+        "description": "Returns information about the currently authenticated candidate based on the active session.",
+        "tags": ["Auth", "Candidates"],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated candidate data retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": ["session", "records"],
+                          "properties": {
+                            "session": {
+                              "$ref": "#/components/schemas/Session"
+                            },
+                            "records": {
+                              "type": "array",
+                              "description": "Candidate records linked to the authenticated session.",
+                              "items": {
+                                "$ref": "#/components/schemas/Candidate"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/candidates": {
+      "get": {
+        "operationId": "listCandidates",
+        "summary": "List candidates",
+        "description": "Lists candidates belonging to the authenticated region. Results are paginated using a cursor-based pagination strategy.",
+        "tags": ["Candidates"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PaginationPageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PaginationCursor"
+          },
+          {
+            "$ref": "#/components/parameters/CandidateQueryFields"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidates retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Candidate"
+                          }
+                        },
+                        "meta": {
+                          "allOf": [
+                            {
+                              "$ref": "#/components/schemas/BaseResponseMeta"
+                            },
+                            {
+                              "$ref": "#/components/schemas/PaginationMeta"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCandidates",
+        "summary": "Create candidates",
+        "description": "Creates one or more candidates for the authenticated region. Supports chained creation of interactions, custom fields, attachments, sandbox mode, and asynchronous processing via the Mutation Engine.",
+        "tags": ["Candidates"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/SkipCustomFieldValidation"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Array of candidate create payloads. A maximum of 10 candidates may be created per request.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "$ref": "#/components/schemas/CandidateCreate"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/candidates/find": {
+      "get": {
+        "operationId": "findCandidates",
+        "summary": "Find candidates",
+        "description": "Finds candidates within the authenticated region by email address or phone number. At least one of `email` or `phone` must be provided. If both email and phone are provided, email is used for the search.",
+        "tags": ["Candidates"],
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "description": "Email address to search for. Case-insensitive.",
+            "schema": {
+              "type": "string",
+              "format": "email"
+            }
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "description": "Phone number to search for. All non-numeric characters are ignored.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CandidateQueryFields"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidates retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Candidate"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/candidates/upsert": {
+      "post": {
+        "operationId": "upsertCandidate",
+        "summary": "Upsert a candidate",
+        "description": "Creates or updates a candidate.\n\nIf a candidate with the same email (case-insensitive) or phone number (normalized) already exists, the candidate will be updated. Otherwise, a new candidate will be created.\n\n ⚠️ Custom fields are only applied when creating a new candidate, not when updating an existing one.",
+        "tags": ["Candidates"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/SkipCustomFieldValidation"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/candidates/{id}": {
+      "get": {
+        "operationId": "getCandidateById",
+        "summary": "Get candidate by ID",
+        "description": "Retrieves a single candidate by ID within the authenticated region. Returned fields can be limited using the `fields` query parameter. By default, all standard shared fields are returned, excluding interactions and custom fields. Interactions can be optionally included.",
+        "tags": ["Candidates"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "SessionAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/CandidateQueryFields"
+          },
+          {
+            "$ref": "#/components/parameters/IncludeCandidateInteractions"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidate retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/Candidate"
+                            },
+                            {
+                              "$ref": "#/components/schemas/CandidateWithInteractions"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateCandidate",
+        "summary": "Update a candidate",
+        "description": "Updates an existing candidate by ID.\n\nAll fields in the request body are optional, but at least one field must be provided.\n\nInline creation of interactions is not supported via this endpoint.\n\nFor region-based authentication, ownership of the candidate is not pre-validated at request time. If the candidate does not belong to the region, the mutation engine will reject the operation and propagate the error to the callback URL if provided.",
+        "tags": ["Candidates"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "SessionAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCandidate",
+        "summary": "Delete candidate",
+        "description": "Permanently deletes a candidate by ID. The record will no longer be included in historical reporting and cannot be restored.\n\n**Warning:** In most cases you should archive a candidate instead.",
+        "tags": ["Candidates"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/candidates/{id}/archive": {
+      "post": {
+        "operationId": "archiveCandidate",
+        "summary": "Archive a candidate",
+        "description": "Archives (anonymizes) a candidate by ID.\n\nOn successful archival, the candidate record is permanently unretrievable. If a `callbackUrl` is provided, a copy of the candidate record *before archival* will be sent to the callback endpoint.\n\nFor region-based authentication, ownership is not pre-validated at request time. If the candidate does not belong to the region, the mutation engine will reject the operation and propagate the error to the callback URL if provided.",
+        "tags": ["Candidates"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "SessionAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/candidates/{id}/interactions": {
+      "get": {
+        "operationId": "listCandidateInteractions",
+        "summary": "List candidate interactions",
+        "description": "Lists interaction records belonging to a specific candidate within the authenticated region.",
+        "tags": ["Candidates", "Interactions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Interactions retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Interaction"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCandidateInteractions",
+        "summary": "Create interactions for a candidate",
+        "description": "Creates one or more interactions for a specific candidate.\n\nA maximum of 10 interactions can be created in a single request.\n\nFor region-based authentication, ownership of the candidate is not pre-validated at request time. If the candidate does not belong to the region, the mutation engine will reject the operation and propagate the error to the callback URL if provided.",
+        "tags": ["Candidates", "Interactions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "description": "Array of interaction payloads to create.",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "$ref": "#/components/schemas/InteractionCreate"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/candidates/{id}/interactions/{interactionId}": {
+      "get": {
+        "operationId": "getCandidateInteractionById",
+        "summary": "Get interaction by ID",
+        "description": "Retrieves a single interaction record by its ID within the authenticated region.",
+        "tags": ["Candidates", "Interactions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/InteractionIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Interaction retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Interaction"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateInteraction",
+        "summary": "Update an interaction",
+        "description": "Updates an existing interaction by its ID.\n\nAt least one field must be provided in the request body.",
+        "tags": ["Candidates", "Interactions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/InteractionIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteractionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteInteraction",
+        "summary": "Delete an interaction",
+        "description": "Deletes an interaction by its ID.",
+        "tags": ["Candidates", "Interactions"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/InteractionIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/candidates/{id}/attachments": {
+      "post": {
+        "operationId": "addCandidateAttachments",
+        "summary": "Add attachments to candidate",
+        "description": "Uploads one or more attachments and links them to an existing candidate record.\n\nThe candidate must exist and belong to the authenticated region.\n\nExisting attachments on the candidate are preserved; new attachments are appended.\n\nAt least one attachment field (`curriculumVitae` or `otherAttachments`) must be provided.",
+        "tags": ["Candidates", "Attachments"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachmentCreatePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/candidates/{id}/attachments/delete": {
+      "post": {
+        "operationId": "deleteCandidateAttachments",
+        "summary": "Remove attachments from a candidate",
+        "description": "Removes one or more attachments from an existing candidate record.\n\nAt least one attachment must be specified, either in `curriculumVitae` or `otherAttachments`.\n\nAuthorization to the candidate record is enforced before the mutation is accepted.",
+        "tags": ["Candidates", "Attachments"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "SessionAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CandidateIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/CallbackUrl"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/ApiSandboxHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachmentDeletePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/AcceptedMutation"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/regions": {
+      "get": {
+        "operationId": "listRegions",
+        "summary": "List all regions",
+        "description": "Returns all regions along with their associated API keys. **Admin-only endpoint.**",
+        "tags": ["Regions", "Admin"],
+        "responses": {
+          "200": {
+            "description": "Regions retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/RegionWithApiKeys"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRegion",
+        "summary": "Create a new region",
+        "description": "Creates a new region. **Admin-only endpoint.**",
+        "tags": ["Regions", "Admin"],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Region created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Region"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/regions/{id}": {
+      "patch": {
+        "operationId": "updateRegion",
+        "summary": "Update a region",
+        "description": "Partially updates a region. **Admin-only endpoint.**",
+        "tags": ["Regions", "Admin"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegionIdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Region updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Region"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRegion",
+        "summary": "Delete a region",
+        "description": "Deletes a region. **Admin-only endpoint.**",
+        "tags": ["Regions", "Admin"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegionIdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Region deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Region"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/auth/regions/me": {
+      "get": {
+        "operationId": "getAuthenticatedRegion",
+        "summary": "Get authenticated region",
+        "description": "Returns information about the currently authenticated region. Admin-scoped API keys may use the optional region query parameter to simulate requests for a specific region.",
+        "tags": ["Regions", "Auth"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated region data retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/RegionWithApiKeys"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/auth/regions/api-keys": {
+      "post": {
+        "operationId": "createRegionApiKey",
+        "summary": "Create new API key",
+        "description": "Creates a new API key for the specified region. The full API key is returned **only once** and must be stored securely. Subsequent requests will only expose a preview.",
+        "tags": ["Regions", "Auth"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "API key created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ApiKey"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/auth/regions/api-keys/{id}": {
+      "delete": {
+        "operationId": "deleteRegionApiKey",
+        "summary": "Delete API key",
+        "description": "Deletes an API key for the specified region. Deletion is prevented if it is the only API key remaining for the region.",
+        "tags": ["Regions", "Auth"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiKeyIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/RegionOverride"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API key deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "result": {
+                              "$ref": "#/components/schemas/ApiKey"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or deletion would leave the region without any API keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/webhooks/regions": {
+      "post": {
+        "operationId": "upsertRegionFromWebhook",
+        "summary": "Upsert region from webhook",
+        "description": "Processes an Airtable webhook event for region data changes and upserts the corresponding region record. Requires a webhook-scoped API key.",
+        "tags": ["Webhooks"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionWebhookPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Region upserted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Region"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "API key provided in the x-api-key header. The permissions of the key (regular, admin, or webhook) determine which endpoints can be accessed."
+      },
+      "SessionAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Candidate session token used for candidate-facing endpoints. Provided as a Bearer token in the Authorization header."
+      }
+    },
+    "responses": {
+      "AcceptedMutation": {
+        "description": "Mutation Engine accepted request for asynchronous processing",
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                },
+                {
+                  "type": "object",
+                  "required": ["statusCode", "data", "meta"],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "enum": [202],
+                      "description": "HTTP status code indicating that the mutation has been accepted for processing.",
+                      "example": 202
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MutationEngineAccepted"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Bad request (may include validation issues)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BadRequestErrorResponse"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid authentication credentials",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Insufficient permissions to access the requested resource",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Requested resource does not exist",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Internal server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "RegionOverride": {
+        "name": "region",
+        "in": "query",
+        "required": false,
+        "description": "Region context override. Only applicable when using an **admin-scoped API key**. Accepts either a region ID or Airtable record ID. Ignored for non-admin API keys.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ApiSandboxHeader": {
+        "name": "x-api-sandbox",
+        "in": "header",
+        "required": false,
+        "description": "Optional sandbox flag. When set to true, the request is executed in sandbox mode. Defaults to false if omitted.",
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "RegionIdPath": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Internal identifier of the region. This is **not the same as Airtable record id**",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ApiKeyIdPath": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Unique identifier of the API key.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "CandidateIdPath": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Unique identifier of the candidate.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "InteractionIdPath": {
+        "name": "interactionId",
+        "in": "path",
+        "required": true,
+        "description": "Unique identifier of the interaction.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "PaginationPageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "required": false,
+        "description": "Number of items per page. Defaults to 10.",
+        "schema": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        }
+      },
+      "PaginationCursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "description": "Pagination cursor returned by a previous request.",
+        "schema": {
+          "type": ["string", "null"]
+        }
+      },
+      "CandidateQueryFields": {
+        "name": "fields",
+        "in": "query",
+        "required": false,
+        "description": "List of candidate fields to return. Defaults to all standard shared fields (excluding interactions and custom fields).",
+        "style": "form",
+        "explode": true,
+        "schema": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "id",
+              "name",
+              "email",
+              "privacyConsent",
+              "phone",
+              "phase",
+              "sectorPreferences",
+              "rolePreferences",
+              "desiredQualifications",
+              "priorEducation",
+              "subjectPreferences",
+              "linkedin",
+              "dateOfBirth",
+              "motivation",
+              "address",
+              "city",
+              "postalCode",
+              "phaseBeforeExit",
+              "curriculumVitae",
+              "otherDocuments",
+              "regions",
+              "createdAt",
+              "updatedAt"
+            ]
+          }
+        },
+        "example": ["name", "email", "phase", "sectorPreferences"]
+      },
+      "IncludeCandidateInteractions": {
+        "name": "includeInteractions",
+        "in": "query",
+        "required": false,
+        "description": "Whether to include interaction records linked to the candidate. Interactions are only included when the request is scoped to a region.",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "CallbackUrl": {
+        "name": "callbackUrl",
+        "in": "query",
+        "required": false,
+        "description": "Optional URL to notify upon mutation completion with the result.",
+        "schema": {
+          "type": "string",
+          "format": "uri"
+        },
+        "example": "https://api.example.com/callback"
+      },
+      "IdempotencyKey": {
+        "name": "idempotencyKey",
+        "in": "query",
+        "required": false,
+        "description": "Client-supplied idempotency key to prevent duplicate mutations.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "a_unique_key_generated_for_this_request_12345"
+      },
+      "SkipCustomFieldValidation": {
+        "name": "skipCustomFieldValidation",
+        "in": "query",
+        "required": false,
+        "description": "If true, disables strict validation of custom fields against the Airtable base schema.",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "schemas": {
+      "SuccessResponse": {
+        "title": "SuccessResponse",
+        "type": "object",
+        "required": ["statusCode", "message", "data", "meta"],
+        "properties": {
+          "statusCode": {
+            "description": "HTTP status code indicating the result of the request.",
+            "type": "integer",
+            "minimum": 200,
+            "maximum": 299,
+            "example": 200
+          },
+          "message": {
+            "type": "string",
+            "description": "A human-readable message providing additional context about the response.",
+            "example": "Request was successful."
+          },
+          "data": {},
+          "meta": {
+            "$ref": "#/components/schemas/BaseResponseMeta"
+          }
+        }
+      },
+      "BaseResponseMeta": {
+        "title": "BaseResponseMeta",
+        "type": "object",
+        "required": ["sandboxEnabled"],
+        "properties": {
+          "sandboxEnabled": {
+            "type": "boolean",
+            "description": "Indicates whether the sandbox environment is enabled for the request.",
+            "examples": [true, false]
+          }
+        },
+        "additionalProperties": true
+      },
+      "MutationEngineAccepted": {
+        "title": "MutationEngineAccepted",
+        "type": "object",
+        "required": ["status", "mutationId"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["queued", "processing", "idempotency_hit"],
+            "description": "The current status of the mutation request.",
+            "example": "queued"
+          },
+          "mutationId": {
+            "type": "string",
+            "description": "Unique identifier for the mutation request.",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Idempotency key provided by client that is associated with the mutation request.",
+            "example": "a_unique_key_generated_for_this_request_12345"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "title": "Error",
+        "type": "object",
+        "required": ["statusCode", "statusMessage", "message"],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "statusMessage": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          }
+        }
+      },
+      "ValidationErrorData": {
+        "title": "ValidationErrorData",
+        "type": "object",
+        "required": ["issues"],
+        "properties": {
+          "issues": {
+            "type": "array",
+            "description": "Zod validation issues describing why the request is invalid.",
+            "items": {
+              "type": "object",
+              "required": ["path", "message"],
+              "properties": {
+                "path": {
+                  "type": "array",
+                  "items": {
+                    "type": ["string", "number"]
+                  }
+                },
+                "message": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "GenericErrorData": {
+        "title": "GenericErrorData",
+        "type": "object",
+        "additionalProperties": true
+      },
+      "BadRequestErrorResponse": {
+        "title": "BadRequestErrorResponse",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ErrorResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "statusCode": {
+                "type": "integer",
+                "enum": [400]
+              },
+              "data": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ValidationErrorData"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GenericErrorData"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "CandidateJsonSchema": {
+        "title": "CandidateRequestJsonSchema",
+        "description": "A standards-compliant JSON Schema document describing the request payload for creating or updating a candidate.",
+        "type": "object",
+        "required": ["type", "properties", "required", "additionalProperties"],
+        "properties": {
+          "$schema": {
+            "type": "string",
+            "description": "The JSON Schema specification identifier."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["object"],
+            "description": "Root type of the candidate request payload."
+          },
+          "properties": {
+            "type": "object",
+            "description": "Property definitions for the candidate payload. Each key maps to a JSON Schema describing that field.",
+            "additionalProperties": true
+          },
+          "required": {
+            "type": "array",
+            "description": "List of required top-level fields for the selected operation.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean",
+            "description": "Whether additional properties outside the defined schema are allowed."
+          }
+        },
+        "additionalProperties": true,
+        "example": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "name": {
+              "title": "Candidate name",
+              "description": "The full name of the candidate.",
+              "examples": ["Jan Jansen"],
+              "type": "string",
+              "minLength": 1
+            },
+            "email": {
+              "title": "Candidate email",
+              "description": "The primary email address of the candidate.",
+              "examples": ["jan.jansen@email.com"],
+              "type": "string",
+              "format": "email",
+              "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            },
+            "privacyConsent": {
+              "title": "Privacy consent",
+              "description": "Indicates whether the candidate has given consent for data processing.",
+              "examples": [true],
+              "type": "boolean"
+            },
+            "phone": {
+              "title": "Candidate phone",
+              "description": "The primary phone number of the candidate.",
+              "examples": ["+31612345678"],
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 5
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "linkedin": {
+              "title": "LinkedIn profile",
+              "description": "The LinkedIn profile URL of the candidate.",
+              "examples": ["https://www.linkedin.com/in/example"],
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dateOfBirth": {
+              "title": "Date of birth",
+              "description": "The date of birth of the candidate.",
+              "examples": ["1995-06-01"],
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "address": {
+              "title": "Address",
+              "description": "The residential address of the candidate.",
+              "examples": ["Albert Cuypstraat 123"],
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "city": {
+              "title": "City",
+              "description": "The city where the candidate resides.",
+              "examples": ["Amsterdam"],
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "postalCode": {
+              "title": "Postal code",
+              "description": "The postal code of the candidate's address.",
+              "examples": ["1011AB", "1234 CD"],
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "phase": {
+              "title": "Candidate phase",
+              "description": "Phase the candidate is currently in.",
+              "examples": ["nieuw", "oriënteren", "in opleiding"],
+              "default": "nieuw",
+              "type": "string",
+              "enum": [
+                "nieuw",
+                "oriënteren",
+                "in opleiding",
+                "matchen",
+                "voorbereiden",
+                "werkzaam",
+                "uitgestroomd"
+              ]
+            },
+            "sectorPreferences": {
+              "title": "Sector preferences",
+              "description": "Sector(s) that the candidate is interested in.",
+              "examples": [["Primair onderwijs", "Voortgezet onderwijs", "Speciaal onderwijs"]],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Primair onderwijs",
+                  "Voortgezet onderwijs",
+                  "Speciaal onderwijs",
+                  "Middelbaar beroepsonderwijs",
+                  "Hoger onderwijs",
+                  "Praktijkonderwijs"
+                ]
+              }
+            },
+            "rolePreferences": {
+              "title": "Role preferences",
+              "description": "Role(s), jobs and/or positions that the candidate is interested in.",
+              "examples": [["Docent / leraar", "Instructeur (mbo)", "OOP"]],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Docent / leraar",
+                  "Instructeur (mbo)",
+                  "OOP",
+                  "Ondersteuning",
+                  "Leerlingenzorg",
+                  "Midden management",
+                  "Schoolleiding",
+                  "Anders"
+                ]
+              }
+            },
+            "desiredQualifications": {
+              "title": "Desired qualifications",
+              "description": "Qualification(s) that the candidate wants to obtain.",
+              "examples": [["Primair onderwijs", "Beperkt tweedegraads", "Tweedegraads"]],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Primair onderwijs",
+                  "Beperkt tweedegraads",
+                  "Tweedegraads",
+                  "Eerstegraads",
+                  "PDG",
+                  "BKO/BDB",
+                  "Kwalificatie onderwijs ondersteunend personeel",
+                  "Kwalificatie Instructeur (MBO)",
+                  "Geen: gastdocentschap",
+                  "Pabo",
+                  "Onbekend",
+                  "Nog geen idee",
+                  "Niet van toepassing"
+                ]
+              }
+            },
+            "priorEducation": {
+              "title": "Prior education",
+              "description": "The highest level of education the candidate has completed.",
+              "examples": ["geen", "praktijkonderwijs", "vmbo-bl"],
+              "type": "string",
+              "enum": [
+                "geen",
+                "praktijkonderwijs",
+                "vmbo-bl",
+                "vmbo-kl",
+                "vmbo-gl",
+                "vmbo-tl",
+                "vmbo",
+                "havo",
+                "vwo",
+                "mbo entree",
+                "mbo 2",
+                "mbo 3",
+                "mbo 4",
+                "mbo",
+                "associate degree",
+                "hbo propedeuse",
+                "hbo bachelor",
+                "hbo master",
+                "hbo",
+                "wo bachelor",
+                "wo master",
+                "wo",
+                "PhD"
+              ]
+            },
+            "subjectPreferences": {
+              "title": "Subject preferences",
+              "description": "Subject(s) that the candidate is interested in. Relevant for sector \"Voortgezet onderwijs\".",
+              "examples": [["Nederlands", "Engels", "Wiskunde"]],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Nederlands",
+                  "Engels",
+                  "Wiskunde",
+                  "Wiskunde A",
+                  "Wiskunde B",
+                  "Wiskunde C",
+                  "Wiskunde D",
+                  "Frans",
+                  "Duits",
+                  "Spaans",
+                  "Latijnse taal en cultuur",
+                  "Griekse taal en cultuur",
+                  "Klassieke talen",
+                  "KCV",
+                  "Geschiedenis",
+                  "Aardrijkskunde",
+                  "Maatschappijleer",
+                  "Maatschappijkunde",
+                  "Maatschappijwetenschappen",
+                  "Filosofie",
+                  "Levensbeschouwing",
+                  "Economie",
+                  "Algemene economie",
+                  "Bedrijfseconomie",
+                  "Ondernemerschap - Academische vaardigheden",
+                  "Natuurkunde",
+                  "Scheikunde",
+                  "Biologie",
+                  "Rekenen",
+                  "NLT (Natuur, leven en techniek)",
+                  "Algemene Natuurwetenschappen",
+                  "NaSk",
+                  "Science",
+                  "Life sciences",
+                  "Informatica",
+                  "Techniek",
+                  "Technologie en toepassing",
+                  "Toepassingsgericht onderwijs",
+                  "Programmeren",
+                  "installeren en energie",
+                  "Produceren",
+                  "installeren",
+                  "energie (PIE)",
+                  "Art en Technologie",
+                  "Digital Creative Technology (DCT)",
+                  "Digital Technology",
+                  "Digitaal burgerschap",
+                  "STEAM",
+                  "T&T",
+                  "CKV",
+                  "Kunst & Techniek",
+                  "Kunst: algemeen",
+                  "Kunst: beeldend",
+                  "Kunst: beeldend / tekenen",
+                  "Kunst: dans",
+                  "Kunst: drama",
+                  "Kunst: podium",
+                  "Kunst: tekenen",
+                  "Kunst: theater",
+                  "Kunstgeschiedenis/CKV",
+                  "Handvaardigheid",
+                  "Muziek",
+                  "Vormgeving en media",
+                  "Lichamelijke opvoeding",
+                  "Lichamelijke opvoeding 2",
+                  "Bewegen sport en maatschappij (BSM)",
+                  "Dienstverlening en producten",
+                  "Praktijkgericht programma (havo)",
+                  "Praktijkprogramma zorg (mavo)",
+                  "Zorg en welzijn",
+                  "Mens en dienstverlening",
+                  "Mens en Maatschappij",
+                  "Mens en Natuur",
+                  "Onderzoeken & Ontwerp",
+                  "Onderzoekend leren",
+                  "Onderzoeksvaardigheden",
+                  "Millennium Skills",
+                  "Global perspectives",
+                  "Global citizenship",
+                  "Big History",
+                  "International Baccalaureate",
+                  "Psychologie",
+                  "Persoonlijke Vorming",
+                  "PGP maatschappij",
+                  "PGP P&O",
+                  "PGP technologie",
+                  "LOB/PWS",
+                  "PWS",
+                  "Zomer PWS",
+                  "Leefstijl",
+                  "Kennis van het geestelijk leven",
+                  "Vrede en Recht",
+                  "Wetenschap",
+                  "Wetenschapsoriëntatie",
+                  "Humaniora",
+                  "Arabisch",
+                  "Chinees",
+                  "Italiaans",
+                  "Russisch",
+                  "NT2",
+                  "Econasium",
+                  "E&O"
+                ]
+              }
+            },
+            "motivation": {
+              "title": "Motivation",
+              "description": "Motivation letter of the candidate.",
+              "examples": ["I am very motivated to start this program."],
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "curriculumVitae": {
+              "title": "Curriculum vitae",
+              "description": "List of attachments representing the candidate's CV.",
+              "examples": [
+                [
+                  {
+                    "filename": "cv_jan_jansen.pdf",
+                    "url": "https://cdn.example.com/cv_jan_jansen.pdf"
+                  },
+                  {
+                    "filename": "cv_image_jan_jansen.png",
+                    "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
+                  }
+                ]
+              ],
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "title": "Attachment payload",
+                "description": "Payload representing an attachment provided either by URL or base64-encoded data.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "filename": {
+                        "title": "Attachment filename",
+                        "description": "The name of the file including its extension.",
+                        "examples": ["document.pdf", "image.png"],
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "url": {
+                        "title": "Attachment URL",
+                        "description": "Public URL where the file can be accessed.",
+                        "examples": ["https://cdn.example.com/file.png"],
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    },
+                    "required": ["filename", "url"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "filename": {
+                        "title": "Attachment filename",
+                        "description": "The name of the file including its extension.",
+                        "examples": ["document.pdf", "image.png"],
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "data": {
+                        "title": "Base64 attachment data",
+                        "description": "Base64-encoded file contents including the data URI prefix.",
+                        "examples": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."],
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": ["filename", "data"],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "otherAttachments": {
+              "title": "Other attachments",
+              "description": "List of other attachments and documents provided by the candidate.",
+              "examples": [
+                [
+                  {
+                    "filename": "portfolio_jan_jansen.pdf",
+                    "url": "https://cdn.example.com/portfolio_jan_jansen.pdf"
+                  },
+                  {
+                    "filename": "avatar_jan_jansen.png",
+                    "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
+                  }
+                ]
+              ],
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "title": "Attachment payload",
+                "description": "Payload representing an attachment provided either by URL or base64-encoded data.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "filename": {
+                        "title": "Attachment filename",
+                        "description": "The name of the file including its extension.",
+                        "examples": ["document.pdf", "image.png"],
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "url": {
+                        "title": "Attachment URL",
+                        "description": "Public URL where the file can be accessed.",
+                        "examples": ["https://cdn.example.com/file.png"],
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    },
+                    "required": ["filename", "url"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "filename": {
+                        "title": "Attachment filename",
+                        "description": "The name of the file including its extension.",
+                        "examples": ["document.pdf", "image.png"],
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "data": {
+                        "title": "Base64 attachment data",
+                        "description": "Base64-encoded file contents including the data URI prefix.",
+                        "examples": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."],
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": ["filename", "data"],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "interactions": {
+              "title": "Interactions",
+              "description": "List of interactions with the candidate.",
+              "examples": [
+                [
+                  {
+                    "type": "Telefonisch",
+                    "performedAt": "2024-01-01T10:00:00.000Z",
+                    "summary": "Initial intake call",
+                    "notes": "Candidate was enthusiastic",
+                    "duration": 1800
+                  },
+                  {
+                    "type": "E-mail",
+                    "performedAt": "2024-01-15T14:30:00.000Z"
+                  }
+                ]
+              ],
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "title": "Interaction create payload",
+                "description": "Payload used to create a new interaction.",
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "title": "Interaction type",
+                    "description": "Type(s) of interaction with the candidate.",
+                    "examples": [["Telefonisch", "E-mail", "Inschrijving activiteit"]],
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "title": "Interaction type",
+                      "description": "Type of interaction associated with a candidate.",
+                      "examples": ["Telefonisch", "E-mail", "Inschrijving activiteit"],
+                      "type": "string",
+                      "enum": [
+                        "Telefonisch",
+                        "E-mail",
+                        "Inschrijving activiteit",
+                        "Persoonlijk",
+                        "Anders",
+                        "Doorverwijzing",
+                        "Adviesgesprek",
+                        "Kennismakingsgesprek",
+                        "Niet van toepassing"
+                      ]
+                    }
+                  },
+                  "performedAt": {
+                    "title": "Interaction performed at",
+                    "description": "Date and time when the interaction took place.",
+                    "examples": ["2024-01-01T10:00:00.000Z", "2024-01-01"],
+                    "anyOf": [
+                      {
+                        "title": "Interaction date",
+                        "description": "Date and time when the interaction took place.",
+                        "examples": ["2024-01-01T10:00:00.000Z"],
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      },
+                      {
+                        "title": "Interaction date",
+                        "description": "Date when the interaction took place.",
+                        "examples": ["2024-01-01"],
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    ]
+                  },
+                  "summary": {
+                    "title": "Interaction summary",
+                    "description": "Short summary of the interaction.",
+                    "examples": ["Initial intake call"],
+                    "type": "string"
+                  },
+                  "notes": {
+                    "title": "Interaction notes",
+                    "description": "Additional notes or details about the interaction.",
+                    "examples": ["Candidate was enthusiastic"],
+                    "type": "string"
+                  },
+                  "duration": {
+                    "title": "Interaction duration",
+                    "description": "Duration of the interaction in seconds.",
+                    "examples": [1800],
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["type", "performedAt"],
+                "additionalProperties": false
+              }
+            },
+            "customFields": {
+              "title": "Candidate custom fields",
+              "description": "Dynamically generated custom candidate fields derived from the Airtable base schema.",
+              "type": "object",
+              "properties": {
+                "vakken als test": {
+                  "title": "vakken als test",
+                  "examples": ["test", "boot"],
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["test", "boot"]
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": ["name", "email", "privacyConsent"],
+          "additionalProperties": false
+        }
+      },
+      "PaginationMeta": {
+        "title": "PaginationMeta",
+        "type": "object",
+        "required": ["pageSize", "cursor"],
+        "properties": {
+          "pageSize": {
+            "type": "number",
+            "description": "Number of items requested per page.",
+            "minimum": 1,
+            "maximum": 100,
+            "example": 10
+          },
+          "cursor": {
+            "type": ["string", "null"],
+            "description": "Cursor for fetching the next page. Null when there are no more results.",
+            "example": "itr7u9K8mKQxZP1"
+          }
+        }
+      },
+      "Region": {
+        "title": "Region",
+        "type": "object",
+        "required": ["id", "recordId", "baseId", "name", "status", "createdAt", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Internal unique identifier for the region.",
+            "example": "019b4540-d17b-76df-8c85-451ffa692af3"
+          },
+          "recordId": {
+            "type": "string",
+            "description": "Airtable record ID identifying the region.",
+            "example": "recABCdefgH1I2J3k"
+          },
+          "baseId": {
+            "type": "string",
+            "description": "Airtable base ID the region belongs to.",
+            "example": "appABCdefgH1I2J3k"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the region.",
+            "example": "Example Region"
+          },
+          "status": {
+            "description": "Current status of the region.",
+            "type": "string",
+            "enum": ["active", "suspended"],
+            "example": "active"
+          },
+          "administrativeEmail": {
+            "type": "string",
+            "format": "email",
+            "nullable": true,
+            "description": "Primary administrative contact email for the region.",
+            "example": "example@email.com"
+          },
+          "techSupportEmail": {
+            "type": "string",
+            "format": "email",
+            "nullable": true,
+            "description": "Technical support contact email for the region.",
+            "example": "techsupport@email.com"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the region was created.",
+            "example": "2025-12-22T08:50:34.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the region was last updated.",
+            "example": "2025-12-22T08:50:34.000Z"
+          }
+        }
+      },
+      "ApiKey": {
+        "title": "ApiKey",
+        "type": "object",
+        "required": ["id", "tokenPreview", "regionId", "createdAt", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Internal unique identifier for the API key.",
+            "example": "019b4541-7943-727b-8639-146bce398761"
+          },
+          "tokenPreview": {
+            "type": "string",
+            "description": "Short preview of the API key used for identification (non-sensitive).",
+            "example": "Y6a4...PGsZJy"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Optional description of what the API key is used for.",
+            "example": "API key for integration with our production environment"
+          },
+          "regionId": {
+            "type": "string",
+            "description": "Identifier of the region this API key belongs to.",
+            "example": "019b4540-d17b-76df-8c85-451ffa692af3"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the API key was created.",
+            "example": "2025-12-22T08:51:17.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the API key was last updated.",
+            "example": "2025-12-22T08:51:17.000Z"
+          }
+        }
+      },
+      "RegionWithApiKeys": {
+        "title": "RegionWithApiKeys",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Region"
+          },
+          {
+            "type": "object",
+            "required": ["apiKeys"],
+            "properties": {
+              "apiKeys": {
+                "type": "array",
+                "description": "API keys associated with the region.",
+                "items": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Session": {
+        "title": "Session",
+        "type": "object",
+        "required": ["id", "createdAt", "expiresAt", "candidates"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier of the session."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the session was created."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the session expires."
+          }
+        }
+      },
+      "CandidatePhase": {
+        "title": "Candidate phase",
+        "description": "Phase the candidate is currently in.",
+        "type": "string",
+        "enum": [
+          "nieuw",
+          "oriënteren",
+          "in opleiding",
+          "matchen",
+          "voorbereiden",
+          "werkzaam",
+          "uitgestroomd"
+        ],
+        "example": "oriënteren"
+      },
+      "Sector": {
+        "title": "Sector",
+        "description": "Educational sector.",
+        "type": "string",
+        "enum": [
+          "Primair onderwijs",
+          "Voortgezet onderwijs",
+          "Speciaal onderwijs",
+          "Middelbaar beroepsonderwijs",
+          "Hoger onderwijs",
+          "Praktijkonderwijs"
+        ],
+        "example": "Voortgezet onderwijs"
+      },
+      "Role": {
+        "title": "Role",
+        "description": "Role, job, or position in education.",
+        "type": "string",
+        "enum": [
+          "Docent / leraar",
+          "Instructeur (mbo)",
+          "OOP",
+          "Ondersteuning",
+          "Leerlingenzorg",
+          "Midden management",
+          "Schoolleiding",
+          "Anders"
+        ],
+        "example": "Docent / leraar"
+      },
+      "Qualification": {
+        "title": "Qualification",
+        "description": "Qualification that the candidate wants to obtain.",
+        "type": "string",
+        "enum": [
+          "Primair onderwijs",
+          "Beperkt tweedegraads",
+          "Tweedegraads",
+          "Eerstegraads",
+          "PDG",
+          "BKO/BDB",
+          "Kwalificatie onderwijs ondersteunend personeel",
+          "Kwalificatie Instructeur (MBO)",
+          "Geen: gastdocentschap",
+          "Pabo",
+          "Onbekend",
+          "Nog geen idee",
+          "Niet van toepassing"
+        ],
+        "example": "Tweedegraads"
+      },
+      "PriorEducation": {
+        "title": "Prior education",
+        "description": "The highest level of education the candidate has completed.",
+        "type": "string",
+        "enum": [
+          "geen",
+          "praktijkonderwijs",
+          "vmbo-bl",
+          "vmbo-kl",
+          "vmbo-gl",
+          "vmbo-tl",
+          "vmbo",
+          "havo",
+          "vwo",
+          "mbo entree",
+          "mbo 2",
+          "mbo 3",
+          "mbo 4",
+          "mbo",
+          "associate degree",
+          "hbo propedeuse",
+          "hbo bachelor",
+          "hbo master",
+          "hbo",
+          "wo bachelor",
+          "wo master",
+          "wo",
+          "PhD"
+        ],
+        "example": "hbo bachelor"
+      },
+      "Subject": {
+        "title": "Subject",
+        "description": "Subject that the candidate is interested in.",
+        "type": "string",
+        "enum": [
+          "Nederlands",
+          "Engels",
+          "Wiskunde",
+          "Wiskunde A",
+          "Wiskunde B",
+          "Wiskunde C",
+          "Wiskunde D",
+          "Frans",
+          "Duits",
+          "Spaans",
+          "Latijnse taal en cultuur",
+          "Griekse taal en cultuur",
+          "Klassieke talen",
+          "KCV",
+          "Geschiedenis",
+          "Aardrijkskunde",
+          "Maatschappijleer",
+          "Maatschappijkunde",
+          "Maatschappijwetenschappen",
+          "Filosofie",
+          "Levensbeschouwing",
+          "Economie",
+          "Algemene economie",
+          "Bedrijfseconomie",
+          "Ondernemerschap - Academische vaardigheden",
+          "Natuurkunde",
+          "Scheikunde",
+          "Biologie",
+          "Rekenen",
+          "NLT (Natuur, leven en techniek)",
+          "Algemene Natuurwetenschappen",
+          "NaSk",
+          "Science",
+          "Life sciences",
+          "Informatica",
+          "Techniek",
+          "Technologie en toepassing",
+          "Toepassingsgericht onderwijs",
+          "Programmeren",
+          "installeren en energie",
+          "Produceren",
+          "installeren",
+          "energie (PIE)",
+          "Art en Technologie",
+          "Digital Creative Technology (DCT)",
+          "Digital Technology",
+          "Digitaal burgerschap",
+          "STEAM",
+          "T&T",
+          "CKV",
+          "Kunst & Techniek",
+          "Kunst: algemeen",
+          "Kunst: beeldend",
+          "Kunst: beeldend / tekenen",
+          "Kunst: dans",
+          "Kunst: drama",
+          "Kunst: podium",
+          "Kunst: tekenen",
+          "Kunst: theater",
+          "Kunstgeschiedenis/CKV",
+          "Handvaardigheid",
+          "Muziek",
+          "Vormgeving en media",
+          "Lichamelijke opvoeding",
+          "Lichamelijke opvoeding 2",
+          "Bewegen sport en maatschappij (BSM)",
+          "Dienstverlening en producten",
+          "Praktijkgericht programma (havo)",
+          "Praktijkprogramma zorg (mavo)",
+          "Zorg en welzijn",
+          "Mens en dienstverlening",
+          "Mens en Maatschappij",
+          "Mens en Natuur",
+          "Onderzoeken & Ontwerp",
+          "Onderzoekend leren",
+          "Onderzoeksvaardigheden",
+          "Millennium Skills",
+          "Global perspectives",
+          "Global citizenship",
+          "Big History",
+          "International Baccalaureate",
+          "Psychologie",
+          "Persoonlijke Vorming",
+          "PGP maatschappij",
+          "PGP P&O",
+          "PGP technologie",
+          "LOB/PWS",
+          "PWS",
+          "Zomer PWS",
+          "Leefstijl",
+          "Kennis van het geestelijk leven",
+          "Vrede en Recht",
+          "Wetenschap",
+          "Wetenschapsoriëntatie",
+          "Humaniora",
+          "Arabisch",
+          "Chinees",
+          "Italiaans",
+          "Russisch",
+          "NT2",
+          "Econasium",
+          "E&O"
+        ],
+        "example": "Wiskunde"
+      },
+      "InteractionType": {
+        "title": "Interaction type",
+        "description": "Type of interaction associated with a candidate.",
+        "type": "string",
+        "enum": [
+          "Telefonisch",
+          "E-mail",
+          "Inschrijving activiteit",
+          "Persoonlijk",
+          "Anders",
+          "Doorverwijzing",
+          "Adviesgesprek",
+          "Kennismakingsgesprek",
+          "Niet van toepassing"
+        ],
+        "example": "Persoonlijk"
+      },
+      "CandidateBase": {
+        "title": "CandidateBase",
+        "description": "Base candidate fields shared across create, update, and output variants.",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The full name of the candidate.",
+            "example": "Jane Doe"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "The primary email address of the candidate.",
+            "example": "jane.doe@example.com"
+          },
+          "privacyConsent": {
+            "type": "boolean",
+            "description": "Indicates whether the candidate has given consent for data processing.",
+            "example": true
+          },
+          "phone": {
+            "type": ["string", "null"],
+            "description": "The primary phone number of the candidate.",
+            "example": "+31612345678"
+          },
+          "linkedin": {
+            "type": ["string", "null"],
+            "format": "uri",
+            "description": "The LinkedIn profile URL of the candidate.",
+            "example": "https://www.linkedin.com/in/example"
+          },
+          "dateOfBirth": {
+            "type": ["string", "null"],
+            "format": "date",
+            "description": "The date of birth of the candidate.",
+            "example": "1995-06-01"
+          },
+          "address": {
+            "type": ["string", "null"],
+            "description": "The residential address of the candidate.",
+            "example": "Albert Cuypstraat 123"
+          },
+          "city": {
+            "type": ["string", "null"],
+            "description": "The city where the candidate resides.",
+            "example": "Amsterdam"
+          },
+          "postalCode": {
+            "type": ["string", "null"],
+            "description": "The postal code of the candidate's address.",
+            "example": "1011AB"
+          },
+          "phase": {
+            "description": "Phase the candidate is currently in.",
+            "$ref": "#/components/schemas/CandidatePhase",
+            "nullable": true
+          },
+          "sectorPreferences": {
+            "description": "Educational sectors the candidate is interested in.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sector"
+            },
+            "nullable": true
+          },
+          "rolePreferences": {
+            "description": "Roles, jobs, or positions in education the candidate is interested in.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "nullable": true
+          },
+          "desiredQualifications": {
+            "description": "Qualifications that the candidate wants to obtain.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Qualification"
+            },
+            "nullable": true
+          },
+          "priorEducation": {
+            "description": "The highest level of education the candidate has completed.",
+            "$ref": "#/components/schemas/PriorEducation",
+            "nullable": true
+          },
+          "subjectPreferences": {
+            "description": "Subjects that the candidate is interested in.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Subject"
+            },
+            "nullable": true
+          },
+          "motivation": {
+            "type": ["string", "null"],
+            "nullable": true,
+            "description": "Motivation letter or explanation from the candidate.",
+            "example": "Why I want to work in education."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CandidateCreate": {
+        "title": "CandidateCreate",
+        "description": "Payload used to create a new candidate.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CandidateBase"
+          },
+          {
+            "type": "object",
+            "required": ["name", "email", "privacyConsent"],
+            "properties": {
+              "privacyConsent": {
+                "type": "boolean",
+                "enum": [true],
+                "description": "Must be true to proceed."
+              },
+              "curriculumVitae": {
+                "type": "array",
+                "description": "List of curriculum vitae attachments.",
+                "items": {
+                  "$ref": "#/components/schemas/AttachmentPayload"
+                }
+              },
+              "otherAttachments": {
+                "type": "array",
+                "description": "List of other attachments provided by the candidate.",
+                "items": {
+                  "$ref": "#/components/schemas/AttachmentPayload"
+                }
+              },
+              "interactions": {
+                "type": "array",
+                "description": "Initial interactions to create for the candidate.",
+                "items": {
+                  "$ref": "#/components/schemas/InteractionCreate"
+                }
+              },
+              "customFields": {
+                "$ref": "#/components/schemas/StaticCustomFields"
+              },
+              "_notes": {
+                "type": ["string", "null"],
+                "nullable": true,
+                "description": "**Admin-only field.** Internal notes about the candidate. This field can only be set with an admin API key. Notes are not visible to the candidate.",
+                "example": "Imported from legacy system. Requires special attention."
+              },
+              "_archived": {
+                "type": "boolean",
+                "description": "**Admin-only field.** Indicates whether the candidate is archived. This field can only be set with an admin API key. Use the `/archive` endpoint for non-admin access.",
+                "example": false
+              }
+            }
+          }
+        ]
+      },
+      "CandidateUpdate": {
+        "title": "CandidateUpdate",
+        "description": "Payload used to update an existing candidate. At least one field must be provided.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CandidateBase"
+          },
+          {
+            "type": "object",
+            "minProperties": 1,
+            "properties": {
+              "curriculumVitae": {
+                "type": "array",
+                "description": "Updated curriculum vitae attachments.",
+                "items": {
+                  "$ref": "#/components/schemas/AttachmentPayload"
+                }
+              },
+              "otherAttachments": {
+                "type": "array",
+                "description": "Updated other attachments.",
+                "items": {
+                  "$ref": "#/components/schemas/AttachmentPayload"
+                }
+              },
+              "customFields": {
+                "$ref": "#/components/schemas/StaticCustomFields"
+              },
+              "_notes": {
+                "type": ["string", "null"],
+                "nullable": true,
+                "description": "**Admin-only field.** Internal notes about the candidate. This field can only be set with an admin API key. Notes are not visible to the candidate.",
+                "example": "Updated notes about candidate progress."
+              },
+              "_archived": {
+                "type": "boolean",
+                "description": "**Admin-only field.** Indicates whether the candidate is archived. This field can only be set with an admin API key. Use the `/archive` endpoint for non-admin access.",
+                "example": false
+              }
+            }
+          }
+        ]
+      },
+      "Candidate": {
+        "title": "Candidate",
+        "description": "Candidate record as returned by the API.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CandidateBase"
+          },
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique identifier of the candidate record.",
+                "example": "recAbC13pTbjpS6Iz"
+              },
+              "curriculumVitae": {
+                "type": "array",
+                "description": "Curriculum vitae attachments stored in Airtable.",
+                "items": {
+                  "$ref": "#/components/schemas/AirtableAttachment"
+                }
+              },
+              "otherAttachments": {
+                "type": "array",
+                "description": "Other attachments stored in Airtable.",
+                "items": {
+                  "$ref": "#/components/schemas/AirtableAttachment"
+                }
+              },
+              "notes": {
+                "type": ["string", "null"],
+                "nullable": true,
+                "description": "Internal notes about the candidate. Only visible to staff, not to the candidate.",
+                "example": "Follow up needed regarding teaching certificate."
+              },
+              "archived": {
+                "type": "boolean",
+                "nullable": true,
+                "description": "Indicates whether the candidate is archived.",
+                "example": false
+              }
+            }
+          }
+        ]
+      },
+      "StaticCustomFields": {
+        "title": "StaticCustomFields",
+        "description": "Custom candidate fields defined per region.",
+        "type": "object",
+        "additionalProperties": true,
+        "example": {
+          "preferredStartDate": "2025-09-01",
+          "availability": "Part-time",
+          "hasTeachingCertificate": false
+        }
+      },
+      "InteractionBase": {
+        "title": "InteractionBase",
+        "description": "Base interaction fields shared across create and output variants.",
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "Type(s) of interaction with the candidate.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InteractionType"
+            },
+            "example": ["Persoonlijk"]
+          },
+          "performedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Date and time when the interaction took place.",
+            "example": "2025-10-20T11:24:10.429Z"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Short summary of the interaction.",
+            "example": "Hartstikke gezellig"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Additional notes or details about the interaction.",
+            "example": "Beschrijving"
+          },
+          "duration": {
+            "type": "number",
+            "description": "Duration of the interaction in seconds.",
+            "example": 1800
+          }
+        },
+        "additionalProperties": false
+      },
+      "InteractionCreate": {
+        "title": "InteractionCreate",
+        "description": "Payload used to create an interaction.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InteractionBase"
+          },
+          {
+            "type": "object",
+            "required": ["type", "performedAt"]
+          }
+        ]
+      },
+      "InteractionUpdate": {
+        "title": "InteractionUpdate",
+        "description": "Payload used to update an interaction.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InteractionBase"
+          },
+          {
+            "type": "object",
+            "required": []
+          }
+        ]
+      },
+      "Interaction": {
+        "title": "Interaction",
+        "description": "Interaction record as returned by the API.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InteractionBase"
+          },
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique identifier of the interaction record.",
+                "example": "reckHq13pTbjpS6Iz"
+              },
+              "name": {
+                "type": "string",
+                "description": "Human-readable name of the interaction.",
+                "example": "Persoonlijk - 2025-10-20"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Datetime when the interaction record was created.",
+                "example": "2025-10-20T11:24:52.000Z"
+              }
+            }
+          }
+        ]
+      },
+      "CandidateWithInteractions": {
+        "title": "CandidateWithInteractions",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Candidate"
+          },
+          {
+            "type": "object",
+            "required": ["interactions"],
+            "properties": {
+              "interactions": {
+                "type": "array",
+                "description": "Interaction records linked to the candidate.",
+                "items": {
+                  "$ref": "#/components/schemas/Interaction"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "AirtableThumbnail": {
+        "title": "Thumbnail",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          }
+        },
+        "required": ["url", "width", "height"]
+      },
+      "AirtableAttachment": {
+        "title": "AirtableAttachment",
+        "type": "object",
+        "description": "Attachment object as returned by the Airtable API.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "attZa28XJJt0GL3DB"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://v5.airtableusercontent.com/v3/u/48/48/.../file.pdf"
+          },
+          "filename": {
+            "type": "string",
+            "example": "resume_jane_doe.pdf"
+          },
+          "size": {
+            "type": "integer",
+            "example": 612341
+          },
+          "type": {
+            "type": "string",
+            "example": "application/pdf"
+          },
+          "thumbnails": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "small": {
+                "$ref": "#/components/schemas/AirtableThumbnail"
+              },
+              "large": {
+                "$ref": "#/components/schemas/AirtableThumbnail"
+              },
+              "full": {
+                "$ref": "#/components/schemas/AirtableThumbnail"
+              }
+            }
+          }
+        },
+        "required": ["id", "url", "filename", "size", "type"]
+      },
+      "AttachmentPayload": {
+        "title": "AttachmentPayload",
+        "description": "Attachment provided by the client, either via URL or base64-encoded data.",
+        "oneOf": [
+          {
+            "type": "object",
+            "title": "Attachment via URL",
+            "required": ["filename", "url"],
+            "properties": {
+              "filename": {
+                "type": "string",
+                "description": "The name of the file including its extension.",
+                "example": "document.pdf"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "Public URL where the file can be accessed.",
+                "example": "https://cdn.example.com/document.pdf"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Attachment via base64 data",
+            "required": ["filename", "data"],
+            "properties": {
+              "filename": {
+                "type": "string",
+                "description": "The name of the file including its extension.",
+                "example": "image.png"
+              },
+              "data": {
+                "type": "string",
+                "description": "Base64-encoded file contents including the data URI prefix.",
+                "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
+              }
+            }
+          }
+        ]
+      },
+      "AttachmentCreatePayload": {
+        "title": "Attachment create payload",
+        "description": "Payload used to add attachments to an existing candidate.\n\nAt least one of `curriculumVitae` or `otherAttachments` must be provided and contain at least one item.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "curriculumVitae": {
+            "type": "array",
+            "description": "List of attachments representing the candidate's curriculum vitae.",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentPayload"
+            },
+            "example": [
+              {
+                "filename": "resume_jane_doe.pdf",
+                "url": "https://cdn.example.com/resume_jane_doe.pdf"
+              }
+            ]
+          },
+          "otherAttachments": {
+            "type": "array",
+            "description": "List of other attachments and documents provided by the candidate.",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentPayload"
+            },
+            "example": [
+              {
+                "filename": "certificate.pdf",
+                "url": "https://cdn.example.com/certificate.pdf"
+              }
+            ]
+          }
+        }
+      },
+      "AttachmentDeletePayload": {
+        "title": "Attachment delete payload",
+        "description": "Payload used to remove attachments from an existing candidate.\n\nAt least one of `curriculumVitae` or `otherAttachments` must be provided and contain at least one item.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "curriculumVitae": {
+            "type": "array",
+            "description": "List of curriculum vitae attachments to be removed from the candidate.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Attachment ID of the curriculum vitae file to remove.",
+                  "example": "attABC123DEF456GH"
+                }
+              },
+              "required": ["id"]
+            },
+            "example": [
+              {
+                "id": "attABC123DEF456GH"
+              }
+            ]
+          },
+          "otherAttachments": {
+            "type": "array",
+            "description": "List of other attachments to be removed from the candidate.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Attachment ID of the file to remove.",
+                  "example": "attXYZ789UVW012IJ"
+                }
+              },
+              "required": ["id"]
+            },
+            "example": [
+              {
+                "id": "attXYZ789UVW012IJ"
+              }
+            ]
+          }
+        }
+      },
+      "RegionEditable": {
+        "title": "RegionEditable",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name of the region",
+            "example": "New Region Name"
+          },
+          "administrativeEmail": {
+            "type": "string",
+            "format": "email",
+            "description": "Contact email for administrative issues",
+            "example": "admin@example.com"
+          },
+          "techSupportEmail": {
+            "type": "string",
+            "format": "email",
+            "description": "Contact email for technical support. This is usually the person utilizing the API.",
+            "example": "techsupport@example.com"
+          }
+        }
+      },
+      "RegionCreate": {
+        "title": "RegionCreate",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RegionEditable"
+          },
+          {
+            "type": "object",
+            "required": ["name", "baseId", "recordId"],
+            "properties": {
+              "baseId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The Airtable base ID for the region",
+                "example": "appABCdefgH1I2J3k"
+              },
+              "recordId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The Airtable record ID for the region",
+                "example": "recABCdefgH1I2J3k"
+              }
+            }
+          }
+        ]
+      },
+      "RegionUpdate": {
+        "title": "RegionUpdate",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RegionEditable"
+          }
+        ],
+        "minProperties": 1
+      },
+      "ApiKeyCreate": {
+        "title": "ApiKeyCreate",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ApiKeyCreateForRegion"
+          },
+          {
+            "$ref": "#/components/schemas/ApiKeyCreateForAdmin"
+          }
+        ],
+        "description": "API key creation payload. Admin-scoped API keys may optionally supply a custom API key value."
+      },
+      "ApiKeyCreateForRegion": {
+        "title": "ApiKeyCreateForRegion",
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Optional description of what the API key is used for.",
+            "example": "Integration with CRM system"
+          }
+        }
+      },
+      "ApiKeyCreateForAdmin": {
+        "title": "ApiKeyCreateForAdmin",
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Optional description of what the API key is used for.",
+            "example": "Manually rotated key"
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "Optional custom API key value. Only allowed for admin-scoped API keys.",
+            "example": "plswork_xxxxxxxxxxxxxxxxx"
+          }
+        }
+      },
+      "RegionWebhookPayload": {
+        "title": "RegionWebhookPayload",
+        "type": "object",
+        "required": ["name", "isAirtableUser", "recordId", "baseId"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name of the region."
+          },
+          "isAirtableUser": {
+            "type": "boolean",
+            "description": "Indicates whether the Airtable user is active. Used to derive region status.",
+            "example": true
+          },
+          "recordId": {
+            "type": "string",
+            "description": "Airtable record ID identifying the region.",
+            "example": "recABCdefgH1I2J3k"
+          },
+          "baseId": {
+            "type": "string",
+            "description": "Airtable base ID the region belongs to.",
+            "example": "appABCdefgH1I2J3k"
+          }
+        }
+      }
+    }
+  }
+}

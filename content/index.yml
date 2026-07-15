@@ -1,0 +1,42 @@
+seo:
+  title: Onderwijsregio API
+  description: Integrate your websites and other systems with the shared applicant tracking infrastructure.
+hero:
+  headline: 
+  title: Build with the <span class="gradient-text">Onderwijsregio API</span>
+  title_as_html: true
+  description: Integrate your websites and other systems with the shared applicant tracking infrastructure in a secure and reliable way.
+  links:
+    - label: Get started
+      to: /getting-started/introduction
+      color: primary
+      size: xl
+      trailingIcon: i-lucide-arrow-right
+    - label: Explore the API
+      to: /api-reference
+      color: neutral
+      variant: outline
+      icon: i-lucide-code-xml
+features:
+  headline: Build reliable integrations
+  title: Everything you need for candidate data.
+  description: Start with a schema that matches your region, make resilient asynchronous writes, and test safely before production.
+  items:
+    - icon: i-lucide-brackets
+      title: Schema-driven payloads
+      description: Retrieve your region-specific JSON Schema before creating or updating candidates, including custom fields.
+    - icon: i-lucide-git-pull-request-arrow
+      title: Reliable asynchronous writes
+      description: Use idempotency keys and signed callbacks to safely track queued mutations from acknowledgement to completion.
+    - icon: i-lucide-flask-conical
+      title: Safe sandbox testing
+      description: Validate candidate flows in an isolated environment with the same API keys and production-like rules.
+cta:
+  title: Start building today
+  description: Get started with the Onderwijsregio API and integrate it into your projects quickly and efficiently.
+  links:
+    - label: Read the guide
+      to: /getting-started/introduction
+      color: primary
+      size: xl
+      trailingIcon: i-lucide-arrow-right
