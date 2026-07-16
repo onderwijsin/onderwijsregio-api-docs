@@ -1,3 +1,10 @@
+## [1.2.2](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.2.1...v1.2.2) (2026-07-16)
+
+
+### Bug Fixes
+
+* Add monkey patches from docus-plus ([a55c201](https://github.com/onderwijsin/onderwijsregio-api-docs/commit/a55c201019de0123937d70dc4920049ec470d465))
+
 ## [1.2.1](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.2.0...v1.2.1) (2026-07-16)
 
 
