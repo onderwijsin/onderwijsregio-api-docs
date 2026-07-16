@@ -39,33 +39,33 @@ export default defineAppConfig({
       {
         category: "Getting started",
         items: [
-          "Which API should power my first prototype?",
-          "How do I request a token for server calls?",
-          "What can I build with Onderwijsregio API data?"
+          "What should I know before using the API?",
+          "How do I use the sandbox environment safely?",
+          "Where can I inspect available custom field schemas?"
         ]
       },
       {
-        category: "Directus API",
+        category: "Authentication",
         items: [
-          "How do I fetch articles with related FAQs?",
-          "How do I filter results by topic or slug?",
-          "How do I keep API responses small and fast?"
+          "How do I authenticate requests to the API?",
+          "How do I create and manage API access keys?",
+          "When should I use a candidate session token?"
         ]
       },
       {
-        category: "Search",
+        category: "Candidates",
         items: [
-          "How do I add Algolia search to my site?",
-          "How do I search programmes near a location?",
-          "How do I add facets to article search?"
+          "How do I submit a new candidate profile?",
+          "How can I find existing candidate profiles?",
+          "How do I update candidate data or interactions?"
         ]
       },
       {
-        category: "Build and integrate",
+        category: "Mutations",
         items: [
-          "How do I render rich content documents?",
-          "How do I turn asset IDs into image URLs?",
-          "How do I embed an advice booking flow?"
+          "How do I combine changes in one mutation request?",
+          "How do I verify a mutation callback signature?",
+          "How do I upload an attachment for a candidate?"
         ]
       }
     ]
