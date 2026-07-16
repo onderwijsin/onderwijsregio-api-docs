@@ -1,3 +1,10 @@
+## [1.2.1](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.2.0...v1.2.1) (2026-07-16)
+
+
+### Bug Fixes
+
+* Broken internal links ([3fd2a1a](https://github.com/onderwijsin/onderwijsregio-api-docs/commit/3fd2a1a0d692cf3148aee3b7431827982a5d182d))
+
 # [1.2.0](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.1.1...v1.2.0) (2026-07-16)
 
 
