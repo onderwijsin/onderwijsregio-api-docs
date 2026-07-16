@@ -26,17 +26,13 @@ export default defineNuxtConfig({
       "Read-only public content discovery for Onderwijsregio API Documentation, including guides, tutorials, and API reference materials."
   },
 
-  scalar: {
-    metaData: {
-      title: APP_IDENTITY.siteTitle
-    },
-    slug: "onderwijsregio-api-v2",
+  openApi: {
     configurations: [
       {
         title: "v2.0.0",
         url: "/openapi/2.0.0.json",
         pathRouting: {
-          basePath: "/2.0.0"
+          basePath: "/"
         }
       },
       {
@@ -66,6 +62,13 @@ export default defineNuxtConfig({
         }
       }
     ]
+  },
+
+  scalar: {
+    metaData: {
+      title: APP_IDENTITY.siteTitle
+    },
+    slug: "onderwijsregio-api-v2"
   },
 
   routeRules: {
