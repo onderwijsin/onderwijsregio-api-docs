@@ -13,8 +13,8 @@ catalogs:
       specifier: 21.2.0
       version: 21.2.0
     '@onderwijsin/docus-plus':
-      specifier: 1.4.2
-      version: 1.4.2
+      specifier: 1.4.3
+      version: 1.4.3
     '@semantic-release/changelog':
       specifier: 6.0.3
       version: 6.0.3
@@ -88,7 +88,7 @@ importers:
     dependencies:
       '@onderwijsin/docus-plus':
         specifier: 'catalog:'
-        version: 1.4.2(a957b9d44acd331cce5078346eb0b717)
+        version: 1.4.3(a957b9d44acd331cce5078346eb0b717)
       '@varlock/proton-pass-plugin':
         specifier: 'catalog:'
         version: 2.0.0(varlock@1.10.0)
@@ -1867,8 +1867,8 @@ packages:
   '@octokit/types@16.0.0':
     resolution: {integrity: sha512-sKq+9r1Mm4efXW1FCk7hFSeJo4QKreL/tTbR0rz/qx/r1Oa2VV83LTA/H/MuCOX7uCIJmQVRKBcbmWoySjAnSg==}
 
-  '@onderwijsin/docus-plus@1.4.2':
-    resolution: {integrity: sha512-kpJWpsZqEdBUXRZuzOG0nTDZnip1z600hNv6vE/ks5xQLCF9UIVnk0eHy/9xPqBPYKGgKlgxSrnNku2ZBkVezQ==}
+  '@onderwijsin/docus-plus@1.4.3':
+    resolution: {integrity: sha512-2qz5FQeswhOzuSgF5qnJfgEG3nOymw+xNx6mjms/DKHvWiaD1qcIh4oSufMifUAE6xlPSmW6Tv5SZfykkGLmsg==}
     peerDependencies:
       better-sqlite3: 12.x
       nuxt: 4.x
@@ -11479,7 +11479,7 @@ snapshots:
     dependencies:
       '@octokit/openapi-types': 27.0.0
 
-  '@onderwijsin/docus-plus@1.4.2(a957b9d44acd331cce5078346eb0b717)':
+  '@onderwijsin/docus-plus@1.4.3(a957b9d44acd331cce5078346eb0b717)':
     dependencies:
       '@ai-sdk/gateway': 4.0.19(zod@4.4.3)
       '@ai-sdk/mcp': 2.0.12(zod@4.4.3)
