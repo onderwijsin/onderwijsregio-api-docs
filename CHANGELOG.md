@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.1.1...v1.2.0) (2026-07-16)
+
+
+### Features
+
+* Upgrade docs plus with multi config ([6a8a673](https://github.com/onderwijsin/onderwijsregio-api-docs/commit/6a8a6732fe3ad0ab79d184f52f130d7592a5a5da))
+
 ## [1.1.1](https://github.com/onderwijsin/onderwijsregio-api-docs/compare/v1.1.0...v1.1.1) (2026-07-15)
 
 
