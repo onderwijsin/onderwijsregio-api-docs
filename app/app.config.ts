@@ -8,6 +8,12 @@ export default defineAppConfig({
     title: APP_IDENTITY.siteTitle,
     description: APP_IDENTITY.siteDescription
   },
+
+  newsletter: {
+    title: "Keep in touch with the latest",
+    description: "Sign up for our monthly deep dives - straight to your inbox."
+  },
+
   toc: {
     // Add a bottom section to the table of contents
     bottom: {

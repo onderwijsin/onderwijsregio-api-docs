@@ -1,10 +1,5 @@
 import { varlockVitePlugin } from "@varlock/vite-integration";
 import { APP_IDENTITY } from "./constants";
-import { joinURL } from "ufo";
-
-function buildOpenApiUrl(path: string) {
-  return joinURL(process.env.NUXT_PUBLIC_SITE_URL, path);
-}
 
 export default defineNuxtConfig({
   extends: ["@onderwijsin/docus-plus"],
@@ -39,14 +34,14 @@ export default defineNuxtConfig({
     configurations: [
       {
         title: "v2.0.0",
-        url: buildOpenApiUrl("/openapi/2.0.0.json"),
+        url: "/openapi/2.0.0.json",
         pathRouting: {
           basePath: "/2.0.0"
         }
       },
       {
         title: "v1.1.0",
-        url: buildOpenApiUrl("/openapi/1.1.0.json"),
+        url: "/openapi/1.1.0.json",
         pathRouting: {
           basePath: "/1.1.0"
         },
@@ -59,7 +54,7 @@ export default defineNuxtConfig({
       },
       {
         title: "v1.0.0",
-        url: buildOpenApiUrl("/openapi/1.0.0.json"),
+        url: "/openapi/1.0.0.json",
         pathRouting: {
           basePath: "/1.0.0"
         },
