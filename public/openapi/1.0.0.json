@@ -10,7 +10,7 @@
       "email": "remi@onderwijs.in"
     }
   },
-  "servers": [{ "url": "https://onderwijsregio.onderwijsin.nl/api" }],
+  "servers": [{ "url": "https://onderwijsregio.onderwijsin.nl/api/v1" }],
   "security": [{ "apiKeyHeader": [] }],
   "tags": [
     {
