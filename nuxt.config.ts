@@ -32,7 +32,7 @@ export default defineNuxtConfig({
         title: "v2.0.0",
         url: "/openapi/2.0.0.json",
         pathRouting: {
-          basePath: "/"
+          basePath: "/2.0.0"
         }
       },
       {
